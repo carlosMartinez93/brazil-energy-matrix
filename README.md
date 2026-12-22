@@ -5,6 +5,11 @@
 ![Plotly Dash](https://img.shields.io/badge/Plotly_Dash-4.5-purple?logo=plotly)
 ![Data](https://img.shields.io/badge/Data-ONS_open_data-orange)
 
+> **Part 2 of the Brazil Energy Case.** This app shows how the generation mix changed from 2016 to 2025. Part 1, [ons-energy-pipeline](https://github.com/carlosMartinez93/ons-energy-pipeline), covers the 2024 cost peak, the findings and the recommendations for free-market consumers.
+>
+> **How the two connect:** hydro was the largest source in every year and still supplied 61.6% of generation in 2024, so a dry year can still move cost. Wind and solar reached 26.0% together in 2024.
+
+ 
 ## 📌 Overview
 
 Interactive dashboard on Brazil's electricity generation by source (hydro, thermal, wind, solar), built from the **hourly** "Balanço de Energia nos Subsistemas" dataset published by ONS (the national grid operator). It covers the **complete years 2016–2025**.
