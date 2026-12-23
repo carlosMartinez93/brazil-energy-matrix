@@ -61,14 +61,14 @@ def test_solar_nao_mostra_variacao_que_cruza_2023(app):
 def test_os_4_cards_comparam_a_mesma_janela(app):
     kpis, *_ = chamar(app, [2016, 2025])
     total, hes, solar, eolica = (" ".join(textos(k)) for k in kpis)
-    assert "em 2024" in total and "em 2024" in hes
+    assert "in 2024" in total and "in 2024" in hes
     assert "2024→2025" in solar and "2024→2025" in eolica
     assert "2016" not in solar + eolica  # a Eólica não usa janela mais longa que a Solar nos cards
 
 
 def test_insights_mantem_o_historico_longo_da_eolica_com_os_anos_escritos(app):
     *_, insights = chamar(app, [2016, 2025])
-    assert any("Eólica" in t and "entre 2016 e 2025" in t for t in textos(insights))
+    assert any("Wind" in t and "between 2016 and 2025" in t for t in textos(insights))
 
 
 def test_janela_dos_cards_acompanha_o_slider_dentro_do_mesmo_regime(app):
@@ -78,7 +78,7 @@ def test_janela_dos_cards_acompanha_o_slider_dentro_do_mesmo_regime(app):
 
 def test_solar_n_d_quando_so_ha_transicao(app):
     kpis, *_ = chamar(app, [2016, 2023])
-    assert textos(kpis[2])[1] == "n/d"
+    assert textos(kpis[2])[1] == "n/a"
 
 
 def test_eixo_x_com_anos_inteiros(app):

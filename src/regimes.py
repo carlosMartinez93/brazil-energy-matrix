@@ -25,8 +25,8 @@ MES_QUEBRA = "2023-05"          # primeiro mês com o salto observado
 FONTES_COM_QUEBRA = {"Solar"}   # fontes cujo nível muda de definição entre regimes
 
 TEXTO_QUEBRA_CURTO = (
-    "Quebra na série solar a partir de mai/2023 (possível inclusão de geração distribuída "
-    "pela ONS; hipótese não confirmada). Variações que cruzam 2023 não são comparáveis."
+    "The solar series breaks in May 2023 (ONS may have started including distributed generation; "
+    "unconfirmed hypothesis). Changes that cross 2023 are not comparable."
 )
 
 

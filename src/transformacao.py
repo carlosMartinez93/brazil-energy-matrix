@@ -116,9 +116,9 @@ def selecionar_anos_completos(sub: pd.DataFrame):
     for ano, g in sub.groupby(sub["reference_month"].dt.year):
         meses_por_sub = g.groupby("subsystem_code")["reference_month"].nunique()
         if set(meses_por_sub.index) != set(SUBSISTEMAS) or (meses_por_sub != 12).any():
-            excluidos.append({"ano": int(ano), "motivo": "menos de 12 meses em algum subsistema"})
+            excluidos.append({"ano": int(ano), "motivo": "fewer than 12 months in some subsystem"})
         elif not g["mes_completo"].all():
-            excluidos.append({"ano": int(ano), "motivo": "mês com horas incompletas"})
+            excluidos.append({"ano": int(ano), "motivo": "month with missing hours"})
         else:
             incluidos.append(int(ano))
     if not incluidos:

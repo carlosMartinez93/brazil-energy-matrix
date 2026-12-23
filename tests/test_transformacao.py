@@ -31,7 +31,7 @@ def test_ano_completo_entra_e_ano_parcial_sai():
     df = t.marcar_meses_completos(bruto)
     incluidos, excluidos = t.selecionar_anos_completos(df[~df["is_national_aggregate"]])
     assert incluidos == [2020, 2021]
-    assert excluidos == [{"ano": 2022, "motivo": "menos de 12 meses em algum subsistema"}]
+    assert excluidos == [{"ano": 2022, "motivo": "fewer than 12 months in some subsystem"}]
 
 
 def test_mes_com_horas_faltando_exclui_o_ano_inteiro():
@@ -40,7 +40,7 @@ def test_mes_com_horas_faltando_exclui_o_ano_inteiro():
     df = t.marcar_meses_completos(bruto)
     incluidos, excluidos = t.selecionar_anos_completos(df[~df["is_national_aggregate"]])
     assert incluidos == [2020]
-    assert excluidos[0]["ano"] == 2021 and "horas" in excluidos[0]["motivo"]
+    assert excluidos[0]["ano"] == 2021 and "hours" in excluidos[0]["motivo"]
 
 
 def test_tolerancia_de_uma_hora_para_horario_de_verao():

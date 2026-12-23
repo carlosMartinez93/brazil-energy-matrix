@@ -182,7 +182,7 @@ Computed from the processed files in `data/processed/`, comparing only years ins
 
 ## 👤 Author
 
-**Carlos Henrique** — Analytics Engineer
+**Carlos Henrique** — Data Analyst
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-blue?logo=linkedin)](https://www.linkedin.com/in/carlos-henrique-calvo-martinez-044ab9124/)
 [![GitHub](https://img.shields.io/badge/GitHub-black?logo=github)](https://github.com/carlosMartinez93)
