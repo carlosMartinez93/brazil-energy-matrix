@@ -10,6 +10,7 @@ Run:
     Open: http://localhost:8050
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -130,6 +131,7 @@ app = Dash(
     ],
     title="Brazil Electricity Mix",
 )
+server = app.server  # WSGI entry point for gunicorn
 
 app.index_string = (
     "<!DOCTYPE html><html>"
@@ -552,4 +554,4 @@ def _eixo_ano(fig, ano_ini, ano_fim):
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8050)
+    app.run(debug=os.getenv("DASH_DEBUG") == "1", port=8050)
