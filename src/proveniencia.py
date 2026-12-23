@@ -2,7 +2,7 @@
 proveniencia.py
 ---------------
 Manifest de procedência: todo arquivo de dados do pipeline tem um .manifest.json ao lado
-dizendo de onde veio. O dashboard só aceita dados com origem "ons_bigquery".
+dizendo de onde veio. O dashboard só aceita dados com origem "ons_bigquery" ou "ons_open_data".
 """
 
 import hashlib
@@ -11,6 +11,7 @@ from pathlib import Path
 
 ORIGEM_REAL = "ons_bigquery"
 ORIGEM_SINTETICA = "synthetic"
+ORIGEM_ONS_ABERTO = "ons_open_data"  # public ONS files read directly (CMO)
 
 
 class ProvenienciaError(RuntimeError):
