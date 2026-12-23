@@ -1,15 +1,16 @@
 """
 dashboard/app.py
 ----------------
-Dashboard interativo da Matriz Energética Brasileira.
-Dark mode · Filtros por ano, mês e fonte · Plotly Dash
+Interactive dashboard of Brazil's electricity generation mix.
+Dark mode · Filters by year, month and source · Plotly Dash
 
-Execução:
+Run:
     pip install -r requirements.txt
     python dashboard/app.py
-    Acesse: http://localhost:8050
+    Open: http://localhost:8050
 """
 
+import os
 import sys
 from pathlib import Path
 
@@ -39,17 +40,20 @@ ACCENT    = "#7c6af7"
 PLOT_BG   = "#1a1d27"
 GRID_COL  = "#2a2d3e"
 
+# The data files keep the Portuguese source names used by the pipeline; the UI shows English.
+NOMES_FONTE = {"Hidráulica": "Hydro", "Eólica": "Wind", "Solar": "Solar", "Termelétrica": "Thermal"}
+
 CORES_FONTE = {
-    "Hidráulica":   "#4a9eff",
-    "Eólica":       "#3ecf8e",
-    "Solar":        "#f5c542",
-    "Termelétrica": "#ff6b6b",
+    "Hydro":   "#4a9eff",
+    "Wind":    "#3ecf8e",
+    "Solar":   "#f5c542",
+    "Thermal": "#ff6b6b",
 }
 
 NOMES_MESES = {
-    1: "Jan", 2: "Fev", 3: "Mar", 4: "Abr",
-    5: "Mai", 6: "Jun", 7: "Jul", 8: "Ago",
-    9: "Set", 10: "Out", 11: "Nov", 12: "Dez",
+    1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr",
+    5: "May", 6: "Jun", 7: "Jul", 8: "Aug",
+    9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec",
 }
 
 LAYOUT_BASE = dict(
@@ -88,6 +92,7 @@ def carregar_dados():
     df = pd.read_parquet(arquivo)
     df["mes"] = df["mes"].astype(int)
     df["ano"] = df["ano"].astype(int)
+    df["fonte"] = df["fonte"].map(NOMES_FONTE)
     return df, manifest
 
 
@@ -124,8 +129,9 @@ app = Dash(
         dbc.themes.CYBORG,
         "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap",
     ],
-    title="Matriz Energética BR",
+    title="Brazil Electricity Mix",
 )
+server = app.server  # WSGI entry point for gunicorn
 
 app.index_string = (
     "<!DOCTYPE html><html>"
@@ -147,10 +153,10 @@ app.layout = html.Div(
             html.Div(style={"display": "flex", "alignItems": "center", "gap": "14px"}, children=[
                 html.Span("⚡", style={"fontSize": "30px"}),
                 html.Div([
-                    html.H1("Matriz Energética Brasileira",
+                    html.H1("Brazil Electricity Mix",
                             style={"margin": 0, "fontSize": "22px", "fontWeight": "600", "color": TEXT_PRI}),
-                    html.P(f"Geração mensal por fonte · SIN · {min(anos_disp)}–{max(anos_disp)} · "
-                           f"Fonte: ONS, Balanço de Energia nos Subsistemas · extraído em {MANIFEST['extraido_em_utc'][:10]}",
+                    html.P(f"Monthly generation by source · National Interconnected System (SIN) · {min(anos_disp)}–{max(anos_disp)} · "
+                           f"Source: ONS, Subsystem Energy Balance · extracted {MANIFEST['extraido_em_utc'][:10]}",
                            style={"margin": 0, "fontSize": "13px", "color": TEXT_SEC}),
                 ]),
             ]),
@@ -165,7 +171,7 @@ app.layout = html.Div(
             }, children=[
                 dbc.Row([
                     dbc.Col([
-                        html.Label("Período (ano)", style=LABEL_ST),
+                        html.Label("Period (year)", style=LABEL_ST),
                         dcc.RangeSlider(
                             id="filtro-ano",
                             min=min(anos_disp), max=max(anos_disp), step=1,
@@ -176,24 +182,24 @@ app.layout = html.Div(
                         ),
                     ], md=5),
                     dbc.Col([
-                        html.Label("Meses", style=LABEL_ST),
+                        html.Label("Months", style=LABEL_ST),
                         dcc.Dropdown(
                             id="filtro-mes",
                             options=[{"label": NOMES_MESES[m], "value": str(m)} for m in meses_disp],
                             value=[str(m) for m in meses_disp],
                             multi=True,
-                            placeholder="Todos os meses",
+                            placeholder="All months",
                             style=DROP_ST,
                         ),
                     ], md=4),
                     dbc.Col([
-                        html.Label("Fontes", style=LABEL_ST),
+                        html.Label("Sources", style=LABEL_ST),
                         dcc.Dropdown(
                             id="filtro-fontes",
                             options=[{"label": f, "value": f} for f in fontes_disp],
                             value=list(fontes_disp),
                             multi=True,
-                            placeholder="Todas as fontes",
+                            placeholder="All sources",
                             style=DROP_ST,
                         ),
                     ], md=3),
@@ -207,14 +213,14 @@ app.layout = html.Div(
             dbc.Row([
                 dbc.Col([
                     html.Div(style=CARD_STYLE, children=[
-                        html.P("Evolução da geração por fonte", style=CARD_HDR),
+                        html.P("Generation by source per year", style=CARD_HDR),
                         dcc.Graph(id="grafico-evolucao", style={"height": "340px"},
                                   config={"displayModeBar": False}),
                     ])
                 ], md=8),
                 dbc.Col([
                     html.Div(style=CARD_STYLE, children=[
-                        html.P("Composição da matriz — período", style=CARD_HDR),
+                        html.P("Mix over the selected period", style=CARD_HDR),
                         dcc.Graph(id="grafico-pizza", style={"height": "340px"},
                                   config={"displayModeBar": False}),
                     ])
@@ -225,14 +231,14 @@ app.layout = html.Div(
             dbc.Row([
                 dbc.Col([
                     html.Div(style=CARD_STYLE, children=[
-                        html.P("Participação % por fonte ao longo do tempo", style=CARD_HDR),
+                        html.P("Share of generation by source (%)", style=CARD_HDR),
                         dcc.Graph(id="grafico-area", style={"height": "300px"},
                                   config={"displayModeBar": False}),
                     ])
                 ], md=7),
                 dbc.Col([
                     html.Div(style=CARD_STYLE, children=[
-                        html.P("Hidro + eólica + solar (% da geração)", style=CARD_HDR),
+                        html.P("Hydro + wind + solar (% of generation)", style=CARD_HDR),
                         dcc.Graph(id="grafico-renovavel", style={"height": "300px"},
                                   config={"displayModeBar": False}),
                     ])
@@ -243,7 +249,7 @@ app.layout = html.Div(
             dbc.Row([
                 dbc.Col([
                     html.Div(style=CARD_STYLE, children=[
-                        html.P("Sazonalidade mensal por fonte (média do período)", style=CARD_HDR),
+                        html.P("Monthly seasonality by source (period average)", style=CARD_HDR),
                         dcc.Graph(id="grafico-sazonalidade", style={"height": "280px"},
                                   config={"displayModeBar": False}),
                     ])
@@ -254,7 +260,7 @@ app.layout = html.Div(
             dbc.Row([
                 dbc.Col([
                     html.Div(style={**CARD_STYLE, "borderLeft": f"3px solid {ACCENT}"}, children=[
-                        html.P("💡 Insights do período selecionado", style=CARD_HDR),
+                        html.P("💡 Insights for the selected period", style=CARD_HDR),
                         html.Div(id="insights-texto",
                                  style={"color": TEXT_PRI, "fontSize": "14px", "lineHeight": "1.9"}),
                     ])
@@ -262,7 +268,7 @@ app.layout = html.Div(
             ], className="mb-4 g-3"),
 
             html.P(
-                "Carlos Henrique · Analytics Engineer · github.com/carlosMartinez93/brazil-energy-matrix",
+                "Carlos Henrique · Data Analyst · github.com/carlosMartinez93/brazil-energy-matrix",
                 style={"textAlign": "center", "color": TEXT_SEC, "fontSize": "12px", "marginTop": "8px"},
             ),
         ]),
@@ -304,7 +310,7 @@ def atualizar(intervalo_anos, meses_sel, fontes_sel):
 
     vazio = _fig_vazio()
     if df.empty:
-        return [], vazio, vazio, vazio, vazio, vazio, "Sem dados para os filtros selecionados."
+        return [], vazio, vazio, vazio, vazio, vazio, "No data for the selected filters."
 
     # Agrega anual
     df_an = df.groupby(["ano", "fonte", "tipo_fonte", "renovavel"])["geracao_gwh"].sum().reset_index()
@@ -321,31 +327,31 @@ def atualizar(intervalo_anos, meses_sel, fontes_sel):
     # janela comum é a deles; a Eólica só acompanha para os cards ficarem na mesma régua.
     janela   = janela_comparavel(ano_ini, ult_ano, "Solar")
     var_sol  = _delta(df_an, "Solar", janela)
-    var_eol  = _delta(df_an, "Eólica", janela)
+    var_eol  = _delta(df_an, "Wind", janela)
     var_tot  = _delta(df_an, None, janela)
     pct_ren_ini = _pct_hes(df_an, janela[0]) if janela else None
     # Nos insights cada fonte usa a sua maior janela válida (a Eólica mantém o histórico longo).
-    var_eol_longo = _variacao(df_an, "Eólica", ano_ini, ult_ano)
+    var_eol_longo = _variacao(df_an, "Wind", ano_ini, ult_ano)
 
     # KPIs
-    sub_tot = f"Ano {ult_ano}"
-    sub_ren = f"% da geração, ano {ult_ano}"
+    sub_tot = f"Year {ult_ano}"
+    sub_ren = f"% of generation, {ult_ano}"
     if var_tot is not None:
-        sub_tot = f"vs {var_tot['ini']/1000:.0f} TWh em {var_tot['ano_ini']} ({var_tot['pct']:+.1f}%)"
+        sub_tot = f"vs {var_tot['ini']/1000:.0f} TWh in {var_tot['ano_ini']} ({var_tot['pct']:+.1f}%)"
     if pct_ren_ini is not None:
-        sub_ren = f"vs {pct_ren_ini:.1f}% em {janela[0]}"
+        sub_ren = f"vs {pct_ren_ini:.1f}% in {janela[0]}"
     kpis = [
-        _kpi("Geração Total (SIN)",  f"{tot_ult/1000:.0f} TWh", sub_tot, "#4a9eff"),
-        _kpi("Hidro + Eólica + Solar", f"{pct_ren:.1f}%",       sub_ren, "#3ecf8e"),
+        _kpi("Total generation (SIN)",  f"{tot_ult/1000:.0f} TWh", sub_tot, "#4a9eff"),
+        _kpi("Hydro + Wind + Solar", f"{pct_ren:.1f}%",       sub_ren, "#3ecf8e"),
         _kpi("Solar",  _fmt_var(var_sol), _sub_var(var_sol, ano_ini, ult_ano, janela), "#f5c542"),
-        _kpi("Eólica", _fmt_var(var_eol), _sub_var(var_eol, ano_ini, ult_ano, janela), "#c084fc"),
+        _kpi("Wind", _fmt_var(var_eol), _sub_var(var_eol, ano_ini, ult_ano, janela), "#c084fc"),
     ]
 
     # Evolução
     fig_ev = px.line(
         df_an, x="ano", y="geracao_gwh", color="fonte",
         color_discrete_map=CORES_FONTE, markers=True,
-        labels={"geracao_gwh": "GWh", "ano": "Ano", "fonte": "Fonte"},
+        labels={"geracao_gwh": "GWh", "ano": "Year", "fonte": "Source"},
     )
     fig_ev.update_traces(line=dict(width=2.5), marker=dict(size=6))
     fig_ev.update_layout(**LAYOUT_BASE)
@@ -373,10 +379,11 @@ def atualizar(intervalo_anos, meses_sel, fontes_sel):
     fig_ar = px.area(
         df_an, x="ano", y="participacao_pct", color="fonte",
         color_discrete_map=CORES_FONTE,
-        labels={"participacao_pct": "%", "ano": "Ano"},
+        labels={"participacao_pct": "%", "ano": "Year", "fonte": "Source"},
     )
     fig_ar.update_traces(line=dict(width=0.5))
-    fig_ar.update_layout(**LAYOUT_BASE)
+    # wider right margin, otherwise the last year label is clipped on the area chart
+    fig_ar.update_layout(**{**LAYOUT_BASE, "margin": dict(l=8, r=24, t=36, b=8)})
     _eixo_ano(fig_ar, ano_ini, ano_fim)
 
     # Mix renovável
@@ -395,7 +402,7 @@ def atualizar(intervalo_anos, meses_sel, fontes_sel):
     ))
     for _, row in ren.iterrows():
         fig_ren.add_annotation(
-            x=row["ano"], y=float(row["pct"]) + 1.5,
+            x=row["ano"], y=float(row["pct"]), yshift=14,
             text=f"{row['pct']:.1f}%", showarrow=False,
             font=dict(size=10, color="#3ecf8e"),
         )
@@ -413,7 +420,7 @@ def atualizar(intervalo_anos, meses_sel, fontes_sel):
         saz, x="nome_mes", y="geracao_gwh", color="fonte",
         color_discrete_map=CORES_FONTE, markers=True,
         category_orders={"nome_mes": ordem},
-        labels={"geracao_gwh": "GWh médio", "nome_mes": "Mês", "fonte": "Fonte"},
+        labels={"geracao_gwh": "Average GWh", "nome_mes": "Month", "fonte": "Source"},
     )
     fig_saz.update_traces(line=dict(width=2), marker=dict(size=5))
     fig_saz.update_layout(**LAYOUT_BASE)
@@ -422,22 +429,22 @@ def atualizar(intervalo_anos, meses_sel, fontes_sel):
     fonte_lider = str(df_ult.loc[df_ult["geracao_gwh"].idxmax(), "fonte"])
     pct_lider   = float(df_ult[df_ult["fonte"] == fonte_lider]["participacao_pct"].values[0])
 
-    itens = [html.Li(f"{fonte_lider} lidera a geração em {ult_ano} com {pct_lider:.1f}% do total.")]
-    for nome, v in (("Solar", var_sol), ("Eólica", var_eol_longo)):
+    itens = [html.Li(f"{fonte_lider} is the largest source in {ult_ano}, with {pct_lider:.1f}% of the total.")]
+    for nome, v in (("Solar", var_sol), ("Wind", var_eol_longo)):
         if v is not None:
             itens.append(html.Li(
-                f"{nome}: {_fmt_pct(v)} entre {v['ano_ini']} e {v['ano_fim']} "
+                f"{nome}: {_fmt_pct(v)} between {v['ano_ini']} and {v['ano_fim']} "
                 f"({v['ini']:,.0f} → {v['fim']:,.0f} GWh)."
             ))
-    itens.append(html.Li(f"Hidro + eólica + solar somaram {pct_ren:.1f}% da geração em {ult_ano}."))
+    itens.append(html.Li(f"Hydro + wind + solar supplied {pct_ren:.1f}% of generation in {ult_ano}."))
     if var_tot is not None:
         itens.append(html.Li(
-            f"Geração total variou {var_tot['pct']:+.0f}% entre {var_tot['ano_ini']} e {var_tot['ano_fim']} "
+            f"Total generation changed {var_tot['pct']:+.0f}% between {var_tot['ano_ini']} and {var_tot['ano_fim']} "
             f"({var_tot['ini']/1000:.0f} → {var_tot['fim']/1000:.0f} TWh)."
         ))
     nota = (
-        "Escopo: dado operativo do SIN publicado pela ONS; pode diferir de balanços nacionais. "
-        "Biomassa e nuclear estão dentro de Termelétrica. Reconciliação em docs/validacao.md."
+        "Scope: SIN operational data published by ONS; it can differ from national energy balances. "
+        "Biomass and nuclear are inside Thermal. Reconciliation in docs/validacao.md."
     )
     if ano_ini <= ANO_TRANSICAO <= ano_fim:
         nota += " " + TEXTO_QUEBRA_CURTO
@@ -458,7 +465,7 @@ def _fig_vazio():
     layout["xaxis"] = dict(visible=False, gridcolor=GRID_COL)
     layout["yaxis"] = dict(visible=False, gridcolor=GRID_COL)
     layout["annotations"] = [dict(
-        text="Sem dados para os filtros selecionados",
+        text="No data for the selected filters",
         showarrow=False, font=dict(color=TEXT_SEC, size=13),
     )]
     fig = go.Figure()
@@ -517,7 +524,7 @@ def _fmt_pct(v):
 
 
 def _fmt_var(v):
-    return "n/d" if v is None else _fmt_pct(v)
+    return "n/a" if v is None else _fmt_pct(v)
 
 
 def _sub_var(v, ano_ini, ano_fim, janela):
@@ -525,10 +532,10 @@ def _sub_var(v, ano_ini, ano_fim, janela):
     if v is not None:
         return f"{v['ano_ini']}→{v['ano_fim']}"
     if ano_fim <= ano_ini:
-        return "selecione mais de um ano"
+        return "select more than one year"
     if janela is None:
-        return "sem janela comparável (quebra em 2023)"
-    return "sem dados nos filtros"
+        return "no comparable window (2023 break)"
+    return "no data for these filters"
 
 
 def _eixo_ano(fig, ano_ini, ano_fim):
@@ -541,10 +548,10 @@ def _eixo_ano(fig, ano_ini, ano_fim):
         ancora = "right" if ano_fim == ANO_TRANSICAO else "left"
         fig.add_annotation(
             x=ANO_TRANSICAO, y=1, yref="paper", xanchor=ancora, yanchor="top", showarrow=False,
-            text="2023: quebra na série solar", font=dict(size=10, color=TEXT_PRI),
+            text="2023: break in solar series", font=dict(size=10, color=TEXT_PRI),
             bgcolor="rgba(26,29,39,0.85)",
         )
 
 
 if __name__ == "__main__":
-    app.run(debug=True, port=8050)
+    app.run(debug=os.getenv("DASH_DEBUG") == "1", port=8050)

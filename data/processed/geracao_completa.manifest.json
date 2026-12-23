@@ -27,11 +27,11 @@
   "anos_excluidos": [
     {
       "ano": 2015,
-      "motivo": "mês com horas incompletas"
+      "motivo": "month with missing hours"
     },
     {
       "ano": 2026,
-      "motivo": "menos de 12 meses em algum subsistema"
+      "motivo": "fewer than 12 months in some subsystem"
     }
   ],
   "reconciliacao_sin": {
@@ -56,7 +56,7 @@
       "2025": 0.95
     },
     "hipotese_causa": "inclusão de estimativa de geração distribuída (MMGD) pela ONS; NÃO confirmada no dicionário do dataset",
-    "regra": "Quebra na série solar a partir de mai/2023 (possível inclusão de geração distribuída pela ONS; hipótese não confirmada). Variações que cruzam 2023 não são comparáveis."
+    "regra": "The solar series breaks in May 2023 (ONS may have started including distributed generation; unconfirmed hypothesis). Changes that cross 2023 are not comparable."
   },
   "definicoes": {
     "geracao_gwh": "soma das leituras horárias em MWmed (= MWh) do mês, dividida por 1000",

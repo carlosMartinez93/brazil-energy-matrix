@@ -10,7 +10,7 @@ Project data source: ONS - Balanço de Energia nos Subsistemas (horário), datas
 | Maximum absolute deviation | 0.5098% |
 | Mean absolute deviation | 0.0038% |
 | Years included (complete) | 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025 |
-| Years excluded | 2015 (mês com horas incompletas); 2026 (menos de 12 meses em algum subsistema) |
+| Years excluded | 2015 (month with missing hours); 2026 (fewer than 12 months in some subsystem) |
 
 ### External reconciliation
 
