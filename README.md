@@ -14,9 +14,11 @@
  
 ## 📌 Overview
 
-Interactive dashboard on Brazil's electricity generation by source (hydro, thermal, wind, solar), built from the **hourly** "Balanço de Energia nos Subsistemas" dataset published by ONS (the national grid operator). It covers the **complete years 2016–2025**.
+**How much does Brazil still depend on rain for electricity, and what does it cost?**
 
-This is a portfolio project, not a production system. It was built to show a traceable data path (public source → warehouse → tested transformations → dashboard) and to be honest about what the data can and cannot support. The [Limitations](#️-limitations) section is part of the project, not a footnote.
+The dashboard answers with ONS open data: in 2021, a drought year, thermal plants supplied 23.9% of generation and the marginal cost (CMO) in the Southeast/Center-West averaged R$ 525/MWh. In 2022 it was 12.6% and R$ 31/MWh. Generation covers the **complete years 2016–2025**; half-hourly cost starts in 2020.
+
+This is a portfolio project, not a production system. It was built to show a traceable data path (public source → tested transformations → dashboard) and to be honest about what the data can and cannot support. The [Limitations](#️-limitations) section is part of the project, not a footnote.
 
 ![Dashboard overview](docs/img/dashboard-overview.png)
 ![Dashboard detail](docs/img/dashboard-detail.png)
@@ -31,6 +33,9 @@ ONS open data (hourly, S3)
           └─► src/ingestao.py        → data/raw/ons_geracao_mensal.parquet  (+ manifest with SHA-256)
                  └─► src/transformacao.py → data/processed/*               (+ manifest)
                         └─► dashboard/app.py
+
+ONS open data (half-hourly CMO, S3)
+   └─► src/cmo.py → data/processed/cmo_mensal.parquet (+ manifest) ─► dashboard/app.py
 ```
 
 The warehouse side lives in the companion repo [ons-energy-pipeline](https://github.com/carlosMartinez93/ons-energy-pipeline), which loads the same ONS dataset into BigQuery and models it with dbt (with tests and CI). This repo starts from its monthly mart.
@@ -48,6 +53,7 @@ brazil-energy-matrix/
 │   ├── processed/       # outputs of transformacao.py (+ manifest)
 │   └── reference/       # official figures used to cross-check the data
 ├── src/
+│   ├── cmo.py           # ONS public CMO files → monthly average per subsystem
 │   ├── ingestao.py      # BigQuery → data/raw (blocks on null hours in the 4 subsystems)
 │   ├── transformacao.py # complete years only, national total, reconciliation, series-break handling
 │   ├── regimes.py       # rule for which year-to-year comparisons are valid
@@ -95,6 +101,7 @@ python dashboard/app.py            # http://localhost:8050
 
 ```bash
 gcloud auth application-default login
+python src/cmo.py                  # ONS public files → monthly cost (no cloud access needed)
 python src/ingestao.py             # BigQuery → data/raw
 python src/transformacao.py        # data/raw → data/processed
 python src/validacao.py            # re-generates docs/validacao.md
@@ -112,11 +119,11 @@ pytest -q
 
 ## 📊 Dashboard Features
 
-- **Filters:** period (defaults to the full range), months, and sources.
-- **KPIs:** total generation, Hydro+Wind+Solar share, and Solar / Wind variation. All four cards compare the same two years: the longest window that does not cross the 2023 series break (2024→2025 with the default period). If there is no valid window they show `n/d` and say why. The insights box keeps the long Wind history (2016→2025) with its years written out.
-- **Charts:** generation by source per year, composition of the period, share-of-generation area chart, Hydro+Wind+Solar share, monthly seasonality.
-- **Insights** generated from the filtered data, with the scope caveats attached.
-- A marker at **2023** on the year charts flags the solar series break described below.
+- **The answer first:** headline and three numbers, computed from the data files.
+- **Generation and cost together:** monthly hydro and thermal share above the monthly marginal cost, on the same time axis (two panels, not a dual axis).
+- **Context:** generation by source per year (TWh) and the average rainy/dry season profile.
+- **Year filter** for the charts. Click a legend entry to hide a source.
+- A marker at **May 2023** flags the solar series break described below.
 
 ---
 
@@ -126,6 +133,7 @@ Computed from the processed files in `data/processed/`, comparing only years ins
 
 | | Finding |
 |---|---|
+| Cost in a dry year | Thermal share 23.9% and average CMO R$ 525/MWh in 2021, against 12.6% and R$ 31/MWh in 2022. The two move together here, but cost also depends on fuel prices and reservoir levels. |
 | Wind | 30.7 TWh (2016) → 115.4 TWh (2025). |
 | Solar | 2024 → 2025: 73.3 → 91.8 TWh (+25%). Before the break, 2016 → 2022: 0.02 → 12.1 TWh. |
 | Hydro | Largest source in every year; 57.7% of generation in 2025. In 2021 its share dropped to 62.7% (thermal rose to 23.9%). |

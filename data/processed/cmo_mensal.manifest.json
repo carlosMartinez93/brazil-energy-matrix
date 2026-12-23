@@ -1,0 +1,15 @@
+{
+  "origem": "ons_open_data",
+  "source": "ONS open data, CMO semi-hourly (dataset cmo_tm)",
+  "urls": [
+    "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/cmo_tm/CMO_SEMIHORARIO_2020.csv",
+    "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/cmo_tm/CMO_SEMIHORARIO_2021.csv",
+    "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/cmo_tm/CMO_SEMIHORARIO_2022.csv",
+    "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/cmo_tm/CMO_SEMIHORARIO_2023.csv",
+    "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/cmo_tm/CMO_SEMIHORARIO_2024.csv",
+    "https://ons-aws-prod-opendata.s3.amazonaws.com/dataset/cmo_tm/CMO_SEMIHORARIO_2025.csv"
+  ],
+  "extraido_em_utc": "2026-12-23T13:45:21+00:00",
+  "rows": 288,
+  "sha256_parquet": "b15525fa8d6a0ba3220dc3adfca56f292e918c8304f89514be13a41e0fcd3044"
+}
